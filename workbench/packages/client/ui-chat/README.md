@@ -217,6 +217,8 @@ None; Chat presentation does not assemble or mutate provider requests.
 - **Rail previews are card-sized** — one prompt line (50 characters) and up to three response lines (120), on loaded and unloaded Turns alike; an unloaded Turn's response arrives from the outline only once the Turn settled, so an open Turn previews its prompt (or just the Turn number) until then.
 
 
+The session-scoped chain Slot `conversation.chat.markdown.image` lets an image-specific selector replace a resolved standalone Markdown image. Its owner supplies `src` and `alt`; all selectors declining keeps the ordinary preview. This presentation does not modify message text or tool results.
+
 <a id="dev-note"></a>
 ### Dev Note
 

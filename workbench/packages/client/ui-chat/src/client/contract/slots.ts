@@ -387,7 +387,7 @@ export type ChatFlowSlotProps =
 /** Full Chat view props. */
 export type ChatViewSlotProps =
   PropsRuntime<'conversation.view'>
-  & PropsRenderSlots<'conversation.chat.flow' | 'conversation.chat.text-interaction'>
+  & PropsRenderSlots<'conversation.chat.flow' | 'conversation.chat.text-interaction' | 'conversation.chat.markdown.image'>
   & PropsStore<ChatStore>
   & InjectFace<ChatViewInjected>
   & PropsLocale<'chat'>
@@ -424,6 +424,12 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
   }
 
   interface SlotMap {
+    /**
+     * Register a selector for resolved Markdown images in this Session. Owner props contain the
+     * sanitized src and alt text; a matching entry replaces the ordinary image preview. Selectors
+     * that return null leave the shipped image preview unchanged.
+     */
+    'conversation.chat.markdown.image': { kind: 'chain'; scope: 'session'; inline: true; owner: { src: string; alt: string } }
     /** Area-local text gestures and surfaces; each consumer registers its own synchronous admission. */
     'conversation.chat.text-interaction': { kind: 'keyed'; scope: 'session'; owner: TextInteractionSurface }
 

@@ -40,6 +40,16 @@ export async function createStudio({ root, request, getTasks, refreshJob }) {
   }
   const assetForResult = task => ({ result_id: task.id, name: task.state.result.route || task.action, url: task.state.result.url,
     width: task.state.result.output_size?.[0] || task.state.result.width, height: task.state.result.output_size?.[1] || task.state.result.height })
+  const originalForTask = (session, task) => {
+    const previous = task.payload?.source_result_id
+    if (previous) {
+      const source = tasksFor(session).find(item => item.id === previous && imageResult(item))
+      return source ? assetForResult(source) : null
+    }
+    const image = task.payload?.image_id || task.payload?.source_image_id
+    return image && idPattern.test(image) ? { image_id:image, name:'原作', url:'/files/'+image+'.png',
+      width:task.state?.result?.original_size?.[0], height:task.state?.result?.original_size?.[1] } : null
+  }
   const assetsFor = session => {
     const assets = [...stateFor(session).assets]
     const seen = new Set(assets.map(asset => asset.image_id))
@@ -89,6 +99,7 @@ export async function createStudio({ root, request, getTasks, refreshJob }) {
       const history = tasksFor(session)
       return { status: 200, body: { sessionId: session, ...stateFor(session), input: inputFor(session), assets: assetsFor(session),
         results: history.filter(imageResult).map(task => ({ id: task.id, ...assetForResult(task), createdAt: task.createdAt,
+          original: originalForTask(session, task),
           source: task.payload?.source_result_id, action: task.state.result.route || task.action })),
         pending: history.filter(task => (['queued','running'].includes(task.state?.status) || (task === history[0] && task.state?.status === 'error'))).slice(0, 3).map(task => ({ id: task.id, status: task.state.status, message: task.state.message || task.state.error })) } }
     }
@@ -119,7 +130,7 @@ export async function createStudio({ root, request, getTasks, refreshJob }) {
       if (!['sr','transfer'].includes(patch.mode)) fail('未知处理方式')
       state.mode = patch.mode
     }
-    if (patch.selected !== undefined) { if (patch.selected !== null) resultFor(session, patch.selected); state.selected = patch.selected }
+    if (patch.selected !== undefined) { if (patch.selected !== null) resultFor(session, patch.selected); state.selected = patch.selected; state.selectedRevision = (state.selectedRevision || 0) + 1 }
     if (patch.slot !== undefined) {
       if (!['input','reference'].includes(patch.slot)) fail('未知图片槽位')
       if (patch.slot === 'input') state.inputCleared = patch.clear === true

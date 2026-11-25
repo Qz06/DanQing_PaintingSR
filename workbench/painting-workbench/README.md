@@ -40,9 +40,9 @@ Run `node --test tests/*.mjs` with Node.js 24 in the plugin directory. The keyle
 
 ## DanQing atelier
 
-The upper image workspace sits above native DSH chat, model selection, stop controls, and tool execution. Both source and reference slots support upload and drag-and-drop; the reference slot also offers ten preset paintings from the service. Upscaling uses only the source unless the user explicitly requests color transfer.
+The desktop atelier uses a full-height canvas on the left and native chat on the right. A 52px header replaces the large title and slogan. Wipe comparison is the default; side-by-side and result-only modes share wheel zoom and drag panning. The floating filmstrip begins with the original, followed by generated versions. Open “Original and reference” for uploads and presets. Chat images from this service appear as compact version cards that select the corresponding canvas result; other attachments retain native galleries. Narrow screens stack the canvas and chat.
 
-The right side stacks current and historical results. Switch results, open the full image, download, or reuse a result as source or reference. Older chats recover source images from recorded tasks; historical assets can be used without re-uploading. Workspace selections are isolated per session and saved to `DSH_HOME/storages/painting-workbench/studio.json`; task history remains in `tasks.json`.
+Use the filmstrip to switch versions, open the full image, download, or reuse a result as source or reference in the materials panel. Older chats recover source images from recorded tasks. Workspace selections are isolated per session and saved to `DSH_HOME/storages/painting-workbench/studio.json`; task history remains in `tasks.json`.
 
 Quick actions fill a draft for the user to send through the native composer. Image operations are blocked while an upload is pending to prevent reuse of a stale source. Asset roles and selection enter the assembled model context and normal system/message records; tasks continue through the native conversation workflow.
 

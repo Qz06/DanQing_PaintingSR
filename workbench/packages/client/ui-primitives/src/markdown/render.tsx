@@ -682,13 +682,14 @@ function MarkdownImage({ destination, alt, pathImages, streaming, inLink }: {
   streaming: boolean
   inLink: boolean
 }): ReactNode {
-  const { fileImages } = useMarkdownDelegate()
+  const { fileImages, renderImage } = useMarkdownDelegate()
   const [load] = useState(nextImageLoad)
   const file = streaming ? undefined : parseFileLink(destination)
   const resolved = file === undefined ? undefined : fileImages?.resolve(file.path)
   const src = resolved === undefined ? imageSource(destination, pathImages, load) : freshImageUrl(resolved, load)
   if (src === undefined) return <span className={css.imageAlt}>{alt}</span>
-  return <LoadedMarkdownImage key={src} src={src} alt={alt} destination={destination} preview={inLink ? undefined : fileImages} />
+  const fallback = <LoadedMarkdownImage key={src} src={src} alt={alt} destination={destination} preview={inLink ? undefined : fileImages} />
+  return inLink || renderImage === undefined ? fallback : renderImage({ src, alt, fallback })
 }
 
 function LoadedMarkdownImage({ src, alt, destination, preview }: {

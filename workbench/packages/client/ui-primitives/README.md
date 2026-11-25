@@ -245,6 +245,8 @@ These limits define how the atoms behave at the edges; they are current package 
 - **User-facing copy is required at the render site** — the atoms are zero-Cordis and cannot reach `ctx.locale`; each feature must supply complete localized labels through the primitive's typed props ([decision](../../../.agents/notes/implemented/architecture/2026-08-23-locale-owned-client-ui-copy.md)).
 - **`TerminalBlock` is not a terminal emulator** — it renders settled or still-running command output, not an interactive session: SGR colors, carriage return, backspace, erase-in-line, tab stops, and character width are honored; absolute cursor positioning, screen clearing, and alternate-screen sequences are stripped.
 
+The optional `MarkdownDelegateProvider.renderImage` receives a sanitized image URL, alt text, and the ordinary preview as `fallback`. Owners may render an artifact card instead. Images inside links keep their existing navigation and do not invoke this delegate.
+
 <a id="dev-note"></a>
 ### Dev Note
 

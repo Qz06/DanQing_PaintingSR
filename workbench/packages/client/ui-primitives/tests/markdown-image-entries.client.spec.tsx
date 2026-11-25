@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { fileMediaUrl } from '@deepseek-ai/dsh-util-workspace-path'
 import { MarkdownDelegateProvider } from '../src/markdown/MarkdownDelegate.tsx'
+import type { MarkdownDelegate } from '../src/markdown/MarkdownDelegate.tsx'
 import { MarkdownText } from './markdown-test-components.tsx'
 import { parseGfm, parseGfmWithMath } from '../src/markdown/parse.ts'
 
@@ -10,6 +11,18 @@ afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks() })
 const fileDrag = { prepare: vi.fn(async () => ({ start: () => true, release: () => {} })), reportFailure: vi.fn() }
 const labels = { dragFailed: 'Image drag failed', open: 'View full image', dialog: 'Image preview', close: 'Close preview', loading: 'Loading image', failed: 'Image unavailable' }
 const fileImages = { fileDrag, resolve: (path: string) => `https://example.com/api/file?path=${encodeURIComponent('/workspace/' + path)}`, labels }
+
+it('lets the owner compact a resolved image while preserving unrelated images and linked-image navigation', () => {
+  const renderImage = vi.fn<NonNullable<MarkdownDelegate['renderImage']>>(({ src, fallback }) => src.includes('/painting-result.png')
+    ? <button>View result on canvas</button> : fallback)
+  render(<MarkdownDelegateProvider renderImage={renderImage}>
+    <MarkdownText text={'![result](https://example.com/painting-result.png)\n\n![other](https://example.com/other.png)\n\n[![linked](https://example.com/painting-result.png)](https://example.com/download)'} />
+  </MarkdownDelegateProvider>)
+  expect(screen.getByRole('button', { name: 'View result on canvas' })).toBeTruthy()
+  expect(screen.getByRole('img', { name: 'other' })).toBeTruthy()
+  expect(screen.getByRole('link').querySelector('img')?.alt).toBe('linked')
+  expect(renderImage).toHaveBeenCalledTimes(2)
+})
 function mount(text: string, streaming = false) {
   const openFile = vi.fn()
   const view = render(<MarkdownDelegateProvider openFile={openFile} fileImages={fileImages}>

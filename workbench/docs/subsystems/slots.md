@@ -227,3 +227,5 @@ The generated [Client inspect catalog](../../packages/extensions/cordis-client-r
 - Treat `single` and an occupied keyed cell as replacement points. Use fresh list or hoc ids, or an unoccupied key, for additive extensions.
 
 The session-maybe single Slot conversation.workspace is owned by the conversation.content Factory and renders above its scroll body. An occupant receives standard optional Session sources and input actions; it must not submit a separate conversation lifecycle.
+
+The session-scoped chain Slot `conversation.chat.markdown.image` receives a resolved standalone image’s `src` and `alt`. Image-specific entries may replace its presentation; when all selectors decline, Chat retains its ordinary preview. Linked images keep native navigation.

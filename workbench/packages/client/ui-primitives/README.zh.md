@@ -245,6 +245,8 @@ kind: "package-library"
 - **面向用户的文案必须由渲染点提供**：这些原子组件是 zero-Cordis 的，拿不到 `ctx.locale`；各功能必须通过原子组件的带类型 prop 提供完整本地化 label（见[决策](../../../.agents/notes/implemented/architecture/2026-08-23-locale-owned-client-ui-copy.zh.md)）。
 - **`TerminalBlock` 不是终端模拟器**：它渲染已结束或仍在运行的命令输出，而不是交互式会话：SGR 颜色、回车、退格、行内擦除、制表位与字符宽度会被遵循；绝对光标定位、清屏与备用屏幕序列会被剥离。
 
+可选的 `MarkdownDelegateProvider.renderImage` 接收净化后的图片 URL、alt 文本和作为 `fallback` 的普通预览。调用方可以改为渲染产物卡片。链接内的图片保留现有导航，不调用该委托。
+
 <a id="dev-note"></a>
 ### 开发备注
 

@@ -231,3 +231,5 @@ Factory: conversation.chat.reasoning.content [ReasoningContent / MarkdownText]
 - 将 `single` 和已有 occupant 的 keyed cell 视为替换点。增量扩展使用新的 list 或 hoc id，或尚未占用的 key。
 
 conversation.content工厂拥有session-maybe单项插槽conversation.workspace，在滚动区上方渲染。注册项接收标准的可选会话数据和输入动作，不得另行创建会话提交流程。
+
+Session 作用域的 chain Slot `conversation.chat.markdown.image` 接收已解析独立图片的 `src` 和 `alt`。针对图片的注册项可以替换其呈现；全部选择器拒绝时，Chat 保留普通预览。链接内图片保留原生导航。

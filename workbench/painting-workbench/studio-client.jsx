@@ -1,17 +1,20 @@
 /** DanQing image workspace; the native DSH composer and message lifecycle remain the owner of chat. */
 import React, { useEffect, useRef, useState } from 'react'
 import styles from './studio.css'
+import { Comparison } from './comparison.jsx'
+import { ResultCard, MessageResultCards, resultId } from './result-card.jsx'
 
 const PREFIX = '/api/painting-workbench'
 const zh = {
   brand:'丹青', title:'图像工作室', atelier:'DANQING · DIGITAL ATELIER', subtitle:'以像素为墨，让画意新生。',
   sr:'清晰修复', transfer:'色彩迁移', light:'浅色', dark:'深色', connecting:'正在连接图像服务…', online:'图像服务已连接', offline:'图像服务未连接', retry:'重试连接',
-  input:'原作', inputTag:'INPUT', inputEmpty:'从一幅画开始', inputHint:'拖入画作，或点击上传', inputNote:'也可以直接在下方对话中调用历史资产',
+  input:'原作', inputTag:'INPUT', inputEmpty:'从一幅画开始', inputHint:'拖入画作，或点击上传', inputNote:'也可以直接在右侧对话中调用历史资产',
   reference:'参考', referenceTag:'REFERENCE', referenceEmpty:'放入一幅色彩参考', referenceHint:'超分时不使用参考图', referenceTransfer:'迁移时使用它的色彩',
   upload:'上传画作', replace:'更换', clear:'移除', choosePreset:'画作色谱', presetTitle:'十幅画，十种色彩灵感', presetHint:'选取参考画作，不会立即执行任务', close:'关闭',
-  current:'当前作品', currentTag:'CURRENT', emptyTitle:'静候一笔新意', emptyHint:'在下方说说你的想法，成品会在这里铺开',
+  current:'当前作品', currentTag:'CURRENT', emptyTitle:'静候一笔新意', emptyHint:'在右侧说说你的想法，成品会在这里铺开',
   history:'作品叠栈', historyEmpty:'每次生成，都会留下一页', selected:'已选', edition:'作品', inputUse:'设为原作', referenceUse:'设为参考', download:'下载作品', zoom:'查看大图',
-  assets:'历史原作', assetHint:'重新使用本对话中上传过的图片', uploading:'正在上传…', busy:'正在保存…', pending:'正在创作', failed:'未能完成', session:'先在下方选择或新建对话，即可放入画作',
+  assets:'历史原作', assetHint:'重新使用本对话中上传过的图片', uploading:'正在上传…', busy:'正在保存…', pending:'正在创作', failed:'未能完成', session:'先选择或新建对话，即可放入画作',
+  wipe:'卷帘对比', side:'并排对比', single:'仅看成图', wipePosition:'原图显示比例', zoomTools:'缩放与平移', zoomIn:'放大', zoomOut:'缩小', fit:'适应画布', compareHint:'滚轮缩放 · 拖动画面 · 双击复位', showOnCanvas:'在画布中查看', shownOnCanvas:'已切换至画布', materials:'图像素材', hideMaterials:'收起素材', showMaterials:'原作与参考', versions:'版本', originalVersion:'原图', noResult:'等待第一版作品', chat:'创作对话', navigation:'任务与工作区',
   quality:'提升清晰度', spots:'去除白点', colors:'参考配色', enhance:'色彩增强', enhancing:'正在准备参考…', enhanceHint:'使用真实照片的丰富色彩，温和提高鲜艳度与对比度', quickHint:'选择一个起点，或自由描述你的想法',
   qualityPrompt:'请把工作区原作做4倍超分，保留构图、墨线和原有色彩；不使用参考图。',
   spotsPrompt:'请去除当前选定作品中的白点；没有成品时处理工作区原作，保留画作原有风貌。',
@@ -23,12 +26,13 @@ const zh = {
 const en = {
   brand:'DanQing', title:'Image atelier', atelier:'DANQING · DIGITAL ATELIER', subtitle:'A new life for every brushstroke.',
   sr:'Restore', transfer:'Color study', light:'Light', dark:'Dark', connecting:'Connecting to image service…', online:'Image service connected', offline:'Image service unavailable', retry:'Reconnect',
-  input:'Original', inputTag:'INPUT', inputEmpty:'Begin with an artwork', inputHint:'Drop an image, or choose a file', inputNote:'You can also work with past assets in the conversation below',
+  input:'Original', inputTag:'INPUT', inputEmpty:'Begin with an artwork', inputHint:'Drop an image, or choose a file', inputNote:'You can also work with past assets in the conversation',
   reference:'Reference', referenceTag:'REFERENCE', referenceEmpty:'Add a color reference', referenceHint:'Not used for restoration', referenceTransfer:'Its palette guides color transfer',
   upload:'Upload artwork', replace:'Replace', clear:'Remove', choosePreset:'Palette collection', presetTitle:'Ten paintings. Ten color stories.', presetHint:'Selecting a reference does not start a task', close:'Close',
-  current:'Current artwork', currentTag:'CURRENT', emptyTitle:'Room for a new impression', emptyHint:'Describe your idea below. Your results will unfold here.',
+  current:'Current artwork', currentTag:'CURRENT', emptyTitle:'Room for a new impression', emptyHint:'Describe your idea in chat. Your results will unfold here.',
   history:'Artwork stack', historyEmpty:'Every creation leaves another page', selected:'Selected', edition:'Artwork', inputUse:'Use as original', referenceUse:'Use as reference', download:'Download', zoom:'View full image',
   assets:'Past originals', assetHint:'Reuse an image uploaded in this conversation', uploading:'Uploading…', busy:'Saving…', pending:'Creating', failed:'Not completed', session:'Choose or create a conversation below to add artwork',
+  wipe:'Wipe', side:'Side by side', single:'Result only', wipePosition:'Original image reveal', zoomTools:'Zoom and pan', zoomIn:'Zoom in', zoomOut:'Zoom out', fit:'Fit', compareHint:'Scroll to zoom · Drag to pan · Double-click to reset', showOnCanvas:'View on canvas', shownOnCanvas:'Shown on canvas', materials:'Image materials', hideMaterials:'Hide materials', showMaterials:'Original and reference', versions:'Versions', originalVersion:'Original', noResult:'Waiting for the first version', chat:'Creative dialogue', navigation:'Tasks and workspaces',
   quality:'Restore detail', spots:'Remove white spots', colors:'Match reference colors', enhance:'Enhance colors', enhancing:'Preparing reference…', enhanceHint:'Gently improve vibrancy and contrast with a colorful real photograph', quickHint:'Choose a starting point, or describe an idea below',
   qualityPrompt:'Upscale the workspace input 4x, retaining composition, ink lines and colors. Do not use the reference.',
   spotsPrompt:'Remove white spots from the selected result, or the workspace input if no result exists. Preserve the painting’s character.',
@@ -53,18 +57,23 @@ function Landscape() {
 }
 
 function Studio(props) {
-  const { sessionId, inputActions, t } = props
+  const { sessionId, inputActions, toggleNavigation, t } = props
   const [board, setBoard] = useState(null), [error, setError] = useState(''), [busy, setBusy] = useState('')
   const [online, setOnline] = useState(null), [presets, setPresets] = useState([]), [showPresets, setShowPresets] = useState(false)
-  const [showAssets, setShowAssets] = useState(false), [view, setView] = useState(null), [collapsed, setCollapsed] = useState(false)
+  const [showAssets, setShowAssets] = useState(false), [view, setView] = useState(null)
+  const [compareMode,setCompareMode]=useState('wipe'), [originalOnly,setOriginalOnly]=useState(false), [showMaterials,setShowMaterials]=useState(false)
+  const [useWorkspaceOriginal,setUseWorkspaceOriginal]=useState(false)
   const [theme, setTheme] = useState(() => { const saved=localStorage.getItem('danqing.theme');return ['light','dark'].includes(saved)?saved:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light') })
   const inputRef = useRef(null), referenceRef = useRef(null), dialogRef = useRef(null), presetRef = useRef(null), assetRef = useRef(null)
+  const materialRef=useRef(null),materialToggleRef=useRef(null)
   const scope = useRef(sessionId), mutation = useRef(0)
   scope.current = sessionId
   const currentBoard = board?.sessionId === sessionId ? board : null
   const results = currentBoard?.results || []
   const selected = results.find(item => item.id === currentBoard?.selected) || results[0]
-  const ordered = selected ? [selected, ...results.filter(item => item.id !== selected.id)] : results
+  const comparisonOriginal = (useWorkspaceOriginal ? currentBoard?.input : selected?.original) || currentBoard?.input
+  const ordered = [...results].reverse()
+  useEffect(()=>{setOriginalOnly(false);setUseWorkspaceOriginal(false)},[currentBoard?.selected,currentBoard?.selectedRevision,results[0]?.id])
   const endpoint = '/studio?session=' + encodeURIComponent(sessionId || '')
   const alive = target => scope.current === target
 
@@ -79,7 +88,7 @@ function Studio(props) {
   useEffect(() => {
     const target = sessionId, controller = new AbortController()
     let stopped = false, timer
-    setError(''); setBusy(''); setShowPresets(false); setShowAssets(false); setView(null)
+    setOriginalOnly(false);setUseWorkspaceOriginal(false);setShowMaterials(false);setError(''); setBusy(''); setShowPresets(false); setShowAssets(false); setView(null)
     const poll = async () => {
       if (target && !document.hidden) {
         const version = mutation.current
@@ -103,6 +112,19 @@ function Studio(props) {
   useEffect(() => { if (view) dialogRef.current?.showModal(); else dialogRef.current?.close() }, [view])
   useEffect(() => { if (showPresets) presetRef.current?.showModal(); else presetRef.current?.close() }, [showPresets])
   useEffect(() => { if (showAssets) assetRef.current?.showModal(); else assetRef.current?.close() }, [showAssets])
+  useEffect(()=>{
+    if(!showMaterials)return
+    const close=event=>{
+      if(event.type==='keydown'&&event.key!=='Escape')return
+      if(event.type==='pointerdown'&&(materialRef.current?.contains(event.target)||materialToggleRef.current?.contains(event.target)))return
+      const restore=materialRef.current?.contains(document.activeElement)
+      setShowMaterials(false)
+      if(restore)materialToggleRef.current?.focus()
+    }
+    document.addEventListener('pointerdown',close)
+    document.addEventListener('keydown',close)
+    return()=>{document.removeEventListener('pointerdown',close);document.removeEventListener('keydown',close)}
+  },[showMaterials])
 
   async function mutate(patch) {
     const target = sessionId; if (!target || busy) return
@@ -110,7 +132,7 @@ function Studio(props) {
     try {
       await read(endpoint, { method:'PATCH', headers:{'content-type':'application/json'}, body:JSON.stringify(patch) })
       const data = await read(endpoint)
-      if (alive(target) && mutation.current === version) { setBoard(data); return data }
+      if (alive(target) && mutation.current === version) { setBoard(data); if(patch.slot==='input'){setUseWorkspaceOriginal(true);setOriginalOnly(true)} return data }
     } catch(e) { if(alive(target))setError(e.message) }
     finally { if(alive(target) && mutation.current === version)setBusy('') }
   }
@@ -124,7 +146,7 @@ function Studio(props) {
     try {
       await read('/studio/upload?session='+encodeURIComponent(target)+'&slot='+slot+'&name='+encodeURIComponent(file.name), {method:'POST',body:form})
       const data = await read(endpoint)
-      if(alive(target) && mutation.current===version)setBoard(data)
+      if(alive(target) && mutation.current===version){setBoard(data);if(slot==='input'){setUseWorkspaceOriginal(true);setOriginalOnly(true)}}
     } catch(e) { if(alive(target))setError(e.message || t('uploadError')) }
     finally { if(alive(target) && mutation.current===version)setBusy('') }
   }
@@ -150,45 +172,33 @@ function Studio(props) {
   }
   const backdrop = setter => e => { if(e.target===e.currentTarget)setter(false) }
   const mode = currentBoard?.mode || 'sr'
-  return <section className={'dq-studio'+(collapsed?' dq-collapsed':'')} aria-label={t('title')}>
+  return <section className="dq-studio" aria-label={t('title')}>
     <header className="dq-mast">
-      <div className="dq-identity"><span className="dq-seal" aria-hidden="true">丹<br/>青</span><div><p className="dq-kicker">{t('atelier')}</p><h1>{t('brand')}<span> / {t('title')}</span></h1></div></div>
-      <div className="dq-tools"><span className={'dq-service '+(online?'is-online':'')}><i/>{online===null?t('connecting'):online?t('online'):t('offline')}</span>{online===false&&<button onClick={connect}>{t('retry')}</button>}<button aria-label={theme==='light'?t('dark'):t('light')} onClick={()=>setTheme(theme==='light'?'dark':'light')}>{theme==='light'?t('dark'):t('light')}</button><button aria-expanded={!collapsed} onClick={()=>setCollapsed(!collapsed)}>{collapsed?t('expand'):t('collapse')}</button></div>
+      <div className="dq-identity"><button className="dq-nav-toggle" onClick={toggleNavigation} title={t('navigation')} aria-label={t('navigation')}>☰</button><span className="dq-seal" aria-hidden="true">丹</span><h1>{t('brand')}<span> / {t('title')}</span></h1></div>
+      <div className="dq-tools"><span className={'dq-service '+(online?'is-online':'')} title={online?t('online'):t('offline')}><i/>{online===null?t('connecting'):online?t('online'):t('offline')}</span>{online===false&&<button onClick={connect}>{t('retry')}</button>}<button aria-label={theme==='light'?t('dark'):t('light')} onClick={()=>setTheme(theme==='light'?'dark':'light')}>{theme==='light'?t('dark'):t('light')}</button></div>
     </header>
-    {!collapsed&&<>
-      <div className="dq-intro"><p>{t('subtitle')}</p><div className="dq-modes" role="group" aria-label={t('title')}><button disabled={!sessionId||!!busy} aria-pressed={mode==='sr'} onClick={()=>mutate({mode:'sr'})}>{t('sr')}</button><button disabled={!sessionId||!!busy} aria-pressed={mode==='transfer'} onClick={()=>mutate({mode:'transfer'})}>{t('transfer')}</button></div></div>
-      {!sessionId&&<p className="dq-hint">{t('session')}</p>}
+    <div className="dq-workspace">
+      <div className="dq-canvas-top"><div className="dq-compare-modes" role="group" aria-label={t('title')}>{['wipe','side','single'].map(value=><button key={value} aria-pressed={compareMode===value&&!originalOnly} onClick={()=>{setCompareMode(value);setOriginalOnly(false)}}>{t(value)}</button>)}</div><button className="dq-material-toggle" ref={materialToggleRef} aria-expanded={showMaterials} onClick={()=>setShowMaterials(!showMaterials)}>{t('showMaterials')} {showMaterials?'−':'＋'}</button></div>
       <div className="dq-stage">
-        <div className="dq-source">
-          <div className="dq-section-label"><span>{t('inputTag')} <b>{t('input')}</b></span><span>{dimensions(currentBoard?.input)}</span></div>
-          <div className={'dq-image dq-input '+(!currentBoard?.input?'is-empty':'')} onDragOver={drag} onDrop={drop('input')}>
-            {currentBoard?.input?<button className="dq-image-open" onClick={()=>setView(currentBoard.input)} aria-label={t('zoom')}><img src={imageUrl(currentBoard.input)} alt={currentBoard.input.name}/></button>:<button className="dq-upload-empty" disabled={!sessionId||!!busy} onClick={()=>inputRef.current?.click()}><span className="dq-upload-sign">＋</span><strong>{t('inputEmpty')}</strong><span>{t('inputHint')}</span></button>}
-            {busy==='input'&&<div className="dq-loading" role="status">{t('uploading')}</div>}
-          </div>
-          <div className="dq-caption"><span title={currentBoard?.input?.name}>{currentBoard?.input?.name||t('inputNote')}</span><div><button disabled={!sessionId||!!busy} onClick={()=>inputRef.current?.click()}>{currentBoard?.input?t('replace'):t('upload')}</button>{currentBoard?.input&&<button disabled={!!busy} onClick={()=>mutate({slot:'input',clear:true})}>{t('clear')}</button>}<button disabled={!sessionId||!!busy} onClick={()=>setShowAssets(true)}>{t('assets')}</button></div></div>
-          <div className="dq-reference" onDragOver={drag} onDrop={drop('reference')}>
-            <button className="dq-reference-image" disabled={!sessionId||!!busy} onClick={()=>referenceRef.current?.click()} aria-label={t('reference')}>
-              {currentBoard?.reference?<img src={imageUrl(currentBoard.reference)} alt={currentBoard.reference.name}/>:<span>＋</span>}
-            </button><div className="dq-reference-info"><div className="dq-section-label"><span>{t('referenceTag')} <b>{t('reference')}</b></span></div><p>{busy==='reference'?t('uploading'):currentBoard?.reference?.name||t('referenceEmpty')}</p><small>{mode==='sr'?t('referenceHint'):t('referenceTransfer')}</small></div>
-            <div className="dq-reference-actions"><button disabled={!sessionId||!!busy} onClick={pickPresets}>{t('choosePreset')} <span aria-hidden="true">↗</span></button>{currentBoard?.reference&&<button disabled={!!busy} onClick={()=>mutate({slot:'reference',clear:true})}>{t('clear')}</button>}</div>
-          </div>
-        </div>
-        <div className="dq-output">
-          <div className="dq-section-label"><span>{t('currentTag')} <b>{t('current')}</b></span><span>{dimensions(selected)}</span></div>
-          <div className={'dq-stack '+(results.length>1?'has-history':'')}>
-            <div className={'dq-image dq-result '+(!selected?'is-empty':'')}>
-              {selected?<><button className="dq-image-open" onClick={()=>setView(selected)} aria-label={t('zoom')}><img src={imageUrl(selected)} alt={t('current')}/></button><span className="dq-edition">{t('edition')} {results.length-results.findIndex(item=>item.id===selected.id)} / {results.length}</span></>:<div className="dq-empty"><Landscape/><h2>{t('emptyTitle')}</h2><p>{t('emptyHint')}</p></div>}
-            </div>
-          </div>
-          <div className="dq-result-actions">{selected?<><button disabled={!!busy} onClick={()=>mutate({slot:'input',result_id:selected.id})}>{t('inputUse')}</button><button disabled={!!busy} onClick={()=>mutate({slot:'reference',result_id:selected.id})}>{t('referenceUse')}</button><a className="dq-download" href={imageUrl(selected)} download>{t('download')} <span aria-hidden="true">↓</span></a></>:<span>{t('historyEmpty')}</span>}</div>
-          <div className="dq-history-head"><span>{t('history')}</span><small>{results.length?String(results.length).padStart(2,'0'):'—'}</small></div>
-          <div className="dq-history" aria-label={t('history')}>{ordered.map((item,i)=><button key={item.id} className={selected?.id===item.id?'is-selected':''} aria-pressed={selected?.id===item.id} aria-label={t('edition')+' '+(results.length-results.findIndex(x=>x.id===item.id))} onClick={()=>mutate({selected:item.id})} disabled={!!busy}><img src={imageUrl(item)} alt=""/><span>{i===0?t('selected'):String(results.length-results.findIndex(x=>x.id===item.id)).padStart(2,'0')}</span></button>)}{!results.length&&<p>{t('historyEmpty')}</p>}</div>
-        </div>
+        <Comparison original={comparisonOriginal} result={selected} mode={compareMode} originalOnly={originalOnly} t={t} imageUrl={imageUrl} onOpen={setView}/>
+        {!selected&&!currentBoard?.input&&<div className="dq-welcome" onDragOver={drag} onDrop={drop('input')}><Landscape/><h2>{t('inputEmpty')}</h2><p>{t('subtitle')}</p><button disabled={!sessionId||!!busy} onClick={()=>inputRef.current?.click()}>{t('upload')} ＋</button><small>{sessionId?t('inputHint'):t('session')}</small></div>}
+        {showMaterials&&<aside className="dq-materials" ref={materialRef} aria-label={t('materials')}>
+          <div className="dq-material-head"><strong>{t('materials')}</strong><button aria-label={t('hideMaterials')} onClick={()=>setShowMaterials(false)}>×</button></div>
+          <div className="dq-material" onDragOver={drag} onDrop={drop('input')}><button className="dq-material-image" disabled={!sessionId||!!busy} onClick={()=>inputRef.current?.click()} aria-label={t('input')}>{currentBoard?.input?<img src={imageUrl(currentBoard.input)} alt=""/>:'＋'}</button><div><strong>{t('input')}</strong><p>{currentBoard?.input?.name||t('inputHint')}</p><small>{dimensions(currentBoard?.input)}</small><div className="dq-material-actions"><button disabled={!sessionId||!!busy} onClick={()=>inputRef.current?.click()}>{currentBoard?.input?t('replace'):t('upload')}</button><button disabled={!sessionId||!!busy} onClick={()=>setShowAssets(true)}>{t('assets')}</button>{currentBoard?.input&&<button disabled={!!busy} onClick={()=>mutate({slot:'input',clear:true})}>{t('clear')}</button>}</div></div></div>
+          <div className="dq-material" onDragOver={drag} onDrop={drop('reference')}><button className="dq-material-image" disabled={!sessionId||!!busy} onClick={()=>referenceRef.current?.click()} aria-label={t('reference')}>{currentBoard?.reference?<img src={imageUrl(currentBoard.reference)} alt=""/>:'＋'}</button><div><strong>{t('reference')}</strong><p>{currentBoard?.reference?.name||t('referenceEmpty')}</p><small>{mode==='sr'?t('referenceHint'):t('referenceTransfer')}</small><div className="dq-material-actions"><button disabled={!sessionId||!!busy} onClick={()=>referenceRef.current?.click()}>{t('replace')}</button><button disabled={!sessionId||!!busy} onClick={pickPresets}>{t('choosePreset')}</button>{currentBoard?.reference&&<button disabled={!!busy} onClick={()=>mutate({slot:'reference',clear:true})}>{t('clear')}</button>}</div></div></div>
+          {selected&&<div className="dq-material-actions"><button disabled={!!busy} onClick={()=>mutate({slot:'input',result_id:selected.id})}>{t('inputUse')}</button><button disabled={!!busy} onClick={()=>mutate({slot:'reference',result_id:selected.id})}>{t('referenceUse')}</button></div>}
+        </aside>}
+        <div className="dq-filmstrip" aria-label={t('history')}><span className="dq-film-label">{t('versions')}</span><div className="dq-film-scroll">
+          {comparisonOriginal&&<button aria-pressed={originalOnly} onClick={()=>setOriginalOnly(true)} title={t('originalVersion')}><img src={imageUrl(comparisonOriginal)} alt=""/><span>{t('originalVersion')}</span></button>}
+          {ordered.map((item,i)=><button key={item.id} aria-pressed={!originalOnly&&selected?.id===item.id} aria-label={t('edition')+' '+(i+1)} title={t('edition')+' '+(i+1)} onClick={()=>{setOriginalOnly(false);mutate({selected:item.id})}} disabled={!!busy}><img src={imageUrl(item)} alt=""/><span>{String(i+1).padStart(2,'0')}</span></button>)}
+          {!results.length&&<small>{t('noResult')}</small>}
+        </div>{selected&&<a className="dq-film-download" href={imageUrl(originalOnly?comparisonOriginal:selected)} download title={t('download')}>{t('download')} ↓</a>}</div>
       </div>
-      <footer className="dq-bottom"><div className="dq-quick"><span>{t('quickHint')}</span><button disabled={!inputActions} onClick={()=>prompt('qualityPrompt')}>{t('quality')} ↗</button><button disabled={!inputActions} onClick={()=>prompt('spotsPrompt')}>{t('spots')} ↗</button><button disabled={!inputActions} onClick={()=>prompt('colorsPrompt')}>{t('colors')} ↗</button><button disabled={!inputActions||!sessionId||!!busy} aria-busy={busy==='enhance'} title={t('enhanceHint')} onClick={enhance}>{busy==='enhance'?t('enhancing'):t('enhance')} ↗</button></div><span className="dq-folio">DANQING / 01</span></footer>
-      {currentBoard?.pending?.map(job=><p key={job.id} className="dq-job" role="status">{job.status==='error'?t('failed'):t('pending')}{typeof job.message==='string'?' · '+job.message:''}</p>)}
-    </>}
-    {error&&<p className="dq-error" role="alert">{error}</p>}
+      <div className="dq-canvas-status"><span>{dimensions(originalOnly?comparisonOriginal:selected||currentBoard?.input)}</span><span>{t('compareHint')}</span><span>{selected&&!originalOnly?t('edition')+' '+(results.length-results.findIndex(item=>item.id===selected.id)):t('originalVersion')}</span></div>
+      <footer className="dq-bottom"><div className="dq-quick"><button disabled={!inputActions||!!busy} onClick={()=>prompt('qualityPrompt')}>{t('quality')} ↗</button><button disabled={!inputActions||!!busy} onClick={()=>prompt('spotsPrompt')}>{t('spots')} ↗</button><button disabled={!inputActions||!!busy} onClick={()=>{setShowMaterials(true);prompt('colorsPrompt')}}>{t('colors')} ↗</button><button disabled={!inputActions||!sessionId||!!busy} aria-busy={busy==='enhance'} title={t('enhanceHint')} onClick={enhance}>{busy==='enhance'?t('enhancing'):t('enhance')} ↗</button></div></footer>
+      {(busy||currentBoard?.pending?.length>0)&&<div className="dq-progress" role="status">{busy?(busy==='enhance'?t('enhancing'):busy==='input'||busy==='reference'?t('uploading'):t('busy')):currentBoard.pending.map(job=>job.status==='error'?t('failed'):t('pending')).join(' · ')}</div>}
+      {error&&<p className="dq-error" role="alert">{error}</p>}
+    </div>
     <input ref={inputRef} className="dq-file" type="file" accept="image/*" aria-label={t('input')} onChange={e=>{upload('input',e.target.files?.[0]);e.target.value=''}}/>
     <input ref={referenceRef} className="dq-file" type="file" accept="image/*" aria-label={t('reference')} onChange={e=>{upload('reference',e.target.files?.[0]);e.target.value=''}}/>
     <dialog ref={presetRef} className="dq-dialog dq-preset-dialog" onCancel={()=>setShowPresets(false)} onClick={backdrop(setShowPresets)}><div className="dq-modal-head"><div><p className="dq-kicker">PALETTE COLLECTION</p><h2>{t('presetTitle')}</h2><p>{t('presetHint')}</p></div><button onClick={()=>setShowPresets(false)}>{t('close')} ×</button></div><div className="dq-presets">{presets.map(preset=><button disabled={!!busy} key={preset.id} aria-pressed={currentBoard?.reference?.preset_id===preset.id} onClick={async()=>{await mutate({slot:'reference',preset_id:preset.id});setShowPresets(false)}}><img src={PREFIX+preset.thumbnail_url} alt=""/><span>{preset.title||preset.name||preset.id}</span><small>{preset.artist||preset.author||''}</small></button>)}</div></dialog>
@@ -197,7 +207,7 @@ function Studio(props) {
   </section>
 }
 
-export const inject = ['slots','locale']
+export const inject = ['slots','locale','layout']
 /** Register the atelier above the native chat and replace only the brand seats. */
 export function apply(ctx) {
   ctx.effect(() => {
@@ -210,7 +220,9 @@ export function apply(ctx) {
   },'danqing: application theme')
   ctx.effect(()=>ctx.locale.register('danqing',{zh,en}),'danqing: dictionaries')
   const t=ctx.locale.bind('danqing')
-  const registration={name:'conversation.workspace',priority:200,locale:'danqing'}
+  ctx.slots.inject('conversation.chat.markdown.image',()=>ctx.slots.register({name:'conversation.chat.markdown.image',locale:'danqing',select:({src})=>resultId(src)},ResultCard))
+  ctx.slots.inject('conversation.chat.message.images',()=>ctx.slots.register({name:'conversation.chat.message.images',priority:200,locale:'danqing'},MessageResultCards))
+  const registration={name:'conversation.workspace',priority:200,locale:'danqing',inject:()=>({toggleNavigation:()=>ctx.layout.toggleSidebar()})}
   ctx.slots.inject('conversation.workspace',()=>ctx.slots.register(registration,Studio))
   const Mark=()=> <span className="dq-sidebar-seal" aria-hidden="true" style={{fontFamily:'serif',color:'var(--dq-accent,#9f4436)',fontSize:17,border:'1px solid currentColor',padding:'2px 4px',transform:'rotate(-3deg)'}}>丹</span>
   const Name=()=> <span style={{fontFamily:'Songti SC, Noto Serif SC, serif',fontSize:22,letterSpacing:5,fontWeight:500}}>{t('brand')}</span>

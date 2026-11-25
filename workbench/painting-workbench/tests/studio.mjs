@@ -81,6 +81,8 @@ test('older chat results restore their corresponding originals without requiring
   }
   try {
     assert.equal((await call()).input.image_id,original)
+    assert.equal((await call()).results.find(item=>item.id===first).original.image_id,original)
+    assert.equal((await call()).results.find(item=>item.id===second).original.image_id,other)
     assert.equal((await call()).assets.length,2)
     await call('PATCH',{selected:second})
     assert.equal((await call()).input.image_id,other)

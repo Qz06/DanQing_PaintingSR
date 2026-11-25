@@ -18,6 +18,8 @@ export type MarkdownMenuTarget =
 
 /** Navigation capabilities supplied by the nearest Markdown owner. */
 export interface MarkdownDelegate {
+  /** Replace a resolved image's presentation; the owner supplies its ordinary preview as fallback. */
+  readonly renderImage?: ((image: { src: string; alt: string; fallback: ReactNode }) => ReactNode) | undefined
   /** Open an object menu without executing its normal activation. */
   readonly getTriggerProps?: ((target: MarkdownMenuTarget) => Pick<HTMLAttributes<HTMLElement>, 'onContextMenu' | 'onKeyDown' | 'tabIndex'>) | undefined
   /**
@@ -59,9 +61,10 @@ export function MarkdownDelegateProvider({
   openFile,
   fileImages,
   getTriggerProps,
+  renderImage,
 }: MarkdownDelegateProviderProps): ReactNode {
-  const delegate = useMemo(() => ({ openExternalLink, openFile, fileImages, getTriggerProps }),
-    [openExternalLink, openFile, fileImages, getTriggerProps])
+  const delegate = useMemo(() => ({ openExternalLink, openFile, fileImages, getTriggerProps, renderImage }),
+    [openExternalLink, openFile, fileImages, getTriggerProps, renderImage])
   return (
     <MarkdownDelegateContext.Provider value={delegate}>
       {children}
