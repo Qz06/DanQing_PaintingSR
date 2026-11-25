@@ -284,6 +284,12 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
     /** Registered Conversation target Views, rendered one at a time. */
     'conversation.view': { kind: 'list'; scope: 'session'; owner: ConvViewOwnerProps }
     /**
+     * Register an image or document workspace above the Conversation scroll body. The component
+     * receives the current or pending Session through the session-maybe scope and no owner props.
+     * One registration occupies this area; without a registration no workspace is rendered.
+     */
+    'conversation.workspace': { kind: 'single'; scope: 'session-maybe' }
+    /**
      * Selector-routed replacements for the current Session's resident composer; fixed overlays must
      * portal to the document body because the docked composer contains them.
      */
@@ -368,6 +374,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
       scope: 'session-maybe'
       props: ConversationContentInputProps
       children: {
+        'conversation.workspace': { kind: 'single'; scope: 'session-maybe' }
         'conversation.session': { kind: 'single'; scope: 'session' }
         'conversation.composer': { kind: 'chain'; scope: 'session' }
         'conversation.composer.bar': { kind: 'single'; scope: 'session-maybe' }

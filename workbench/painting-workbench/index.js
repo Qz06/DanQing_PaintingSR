@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { setTimeout as delay } from 'node:timers/promises'
 import { resolvePersona, personaState, personaPrompt } from './persona.js'
+import { createStudio } from './studio.js'
 
 const PREFIX = '/api/painting-workbench'
 const allowed = /^(?:\/mcp|\/api\/(?:config|color-presets|upload|select-image|caption|restore|transfer|server-files|server-thumbnail)|\/api\/color-presets\/[\w-]+\/(?:image|thumbnail)|\/api\/jobs\/[a-f0-9]{32}|\/files\/[a-f0-9]{32}(?:-sr|-ct)?\.png)$/
@@ -35,6 +36,7 @@ export async function apply(ctx, config) {
   let tasks = []
   try { tasks = JSON.parse(await readFile(file, 'utf8')); if (!Array.isArray(tasks)) throw new Error('Invalid painting task history') }
   catch (error) { if (error.code !== 'ENOENT') throw error }
+  const studio = await createStudio({ root, request, getTasks: () => tasks, refreshJob: id => operation('job', { id }) })
   let writes = Promise.resolve()
   const personaContext = new AsyncLocalStorage()
   let noticeSeq = 0
@@ -134,7 +136,7 @@ export async function apply(ctx, config) {
     if (data.status === 'error') announce('failed', `job-${data.id}`)
     if (action === 'job') {
       const entry = tasks.find(t => t.id === payload.id)
-      if (entry) { entry.state = data; await persist() }
+      if (entry) { const completed = entry.state?.status !== 'done' && data.status === 'done'; entry.state = data; await persist(); if (completed) await studio.complete(entry.sessionId, entry.id) }
     }
     return data
   }
@@ -144,6 +146,8 @@ export async function apply(ctx, config) {
     const reply = (status, data) => { res.statusCode = status; res.setHeader('content-type', 'application/json'); res.setHeader('cache-control', 'no-store'); res.end(JSON.stringify(data)) }
     try {
       const url = new URL(req.url, 'http://localhost')
+      const studioResponse = await studio.handle(req, url)
+      if (studioResponse) { reply(studioResponse.status, studioResponse.body); return }
       const path = url.pathname.slice(PREFIX.length) + url.search
       if (url.pathname === PREFIX + '/notices' && req.method === 'GET') {
         const after = Number(url.searchParams.get('after') || 0)
@@ -166,9 +170,9 @@ export async function apply(ctx, config) {
       }
       const r = await request(path, { method: req.method, ...(body ? { body, headers: { 'content-type': req.headers['content-type'] || 'application/octet-stream' } } : {}) })
       res.statusCode = r.status; res.setHeader('content-type', r.contentType); res.setHeader('cache-control', 'no-store'); res.end(r.bytes)
-    } catch (error) { reply(502, { error: error.message, outcome: 'unknown', nextStep: 'Check task history before resubmitting.' }) }
+    } catch (error) { reply(error.status || 502, { error: error.message, outcome: 'unknown', nextStep: 'Check task history before resubmitting.' }) }
   } }), 'painting-workbench: bridge')
-  ctx.effect(() => async () => { disposed = true; for (const c of controllers) c.abort(new Error('Painting plugin unloaded')); await Promise.allSettled([...pending]); await writes }, 'painting-workbench: requests')
+  ctx.effect(() => async () => { disposed = true; for (const c of controllers) c.abort(new Error('Painting plugin unloaded')); await Promise.allSettled([...pending]); await writes; await studio.dispose() }, 'painting-workbench: requests')
   /** Use only attachments already present in this Agent's committed user messages. */
   function chatImages(exec) {
     if (!exec.agent) throw new Error('Chat images require an active Agent session')
@@ -227,6 +231,7 @@ export async function apply(ctx, config) {
   async function chatOperation(action, payload, exec) {
     const signal = exec.signal
     const sessionId = exec.agent?.session.id
+    if (['pipeline','restore','transfer'].includes(action)) studio.assertReady(sessionId)
     if (action === 'chat-images') return { images: chatImages(exec).slice(0, 20).map((ref, index) => ({ index, ...ref })) }
     if (action === 'import-chat-image') {
       const refs = chatImages(exec)
@@ -234,9 +239,10 @@ export async function apply(ctx, config) {
       if (!ref) throw new Error('No matching user image in this chat. Ask the user to attach an image here.')
       const stored = await ctx.attachments.readImage(ref, signal)
       const data = await uploadImage(stored.data, ref.mediaType, ref.name || 'chat-image.png', signal)
+      await studio.rememberImage(sessionId, data, ref.name)
       return { ...data, originalDimensions: ref.originalDimensions, attachmentId: ref.attachmentId }
     }
-    if (action === 'history') return { tasks: tasks.filter(task => task.sessionId === sessionId).slice(0, 20) }
+    if (action === 'history') return { tasks: tasks.filter(task => task.sessionId === sessionId).slice(0, 20), assets: studio.assets(sessionId) }
     if (action === 'wait') {
       if (!Number.isFinite(config.waitTimeoutMs) || !Number.isFinite(config.pollIntervalMs)) throw new Error('Configure waitTimeoutMs and pollIntervalMs for chat polling')
       const deadline = Date.now() + config.waitTimeoutMs
@@ -270,10 +276,12 @@ export async function apply(ctx, config) {
         task.sessionId = sessionId
         if (action === 'restore' && payload.source_result_id) task.payload.source_result_id = payload.source_result_id
         await persist()
+        await studio.recordTask(sessionId, action, payload)
       }
     }
     return action === 'job' ? present(data, signal) : data
   }
+  ctx.effect(() => ctx.systemPrompt.section({ name: 'danqing.assets', order: 75, text: ({ agent }) => studio.context(agent?.session.id) }), 'danqing: session assets')
   ctx.effect(() => ctx.systemPrompt.section({ name: 'painting-workbench.persona', order: 80, text: context => personaPrompt(stateFor(context.agent)) }), 'painting-workbench: scoped persona')
   ctx.effect(() => ctx.tools.register({
     name: 'painting_workbench',

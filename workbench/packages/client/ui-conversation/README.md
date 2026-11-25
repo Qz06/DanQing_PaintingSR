@@ -233,3 +233,5 @@ Serialization of the empty retry message depends on the adapter. Prefix reuse de
 None.
 
 </details>
+
+The optional session-maybe single Slot conversation.workspace places a plugin-owned image or document workspace above the resident scroll body. Its absence leaves the Conversation unchanged; it does not replace the composer or its Session binding.

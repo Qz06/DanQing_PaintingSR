@@ -1,12 +1,14 @@
-# DSH 绘画插件
+# DSH painting plugin
 
-在 DSH 的普通聊天中上传图片，使用自然语言请求去白点、超分或参考图色彩迁移。本包适用于已安装 DSH 的使用者。请沿用自己的 DSH 配置和模型 API key，并准备一个已启用 `repair_white_spots` 路由的 paintingSR 服务。
+English | [中文](README.zh.md)
 
-## 安装或升级
+Upload images in a normal DSH chat and request white-spot repair, upscaling, or reference color transfer in natural language. This package is for an existing DSH installation. Keep your own DSH configuration and model API key, and connect a paintingSR service with the `repair_white_spots` route enabled.
 
-1. 解压后将 `painting-workbench` 文件夹放在长期保留的位置。升级时，请保留原插件 `cordis.patch.yml` 里的服务地址和个性设置。
-2. 在解压后的 `painting-workbench/cordis.patch.yml` 中把 `serviceUrl` 改为维护者提供的地址。若使用 SSH 转发，可保留默认值 `http://127.0.0.1:17860`，在单独终端运行下列命令并保持连接。将 `YOUR_SSH_HOST_ALIAS` 替换为维护者提供的 SSH 连接别名。
-3. 停止运行中的 DSH Web。若现有 Web profile 已链接到插件目录，可用新版文件替换链接目标中的旧文件，保留配置后直接重启。首次安装或改用新目录时，在 DSH 源码根目录安装新版，再重启。请使用平时启动 DSH 时的同一个 `DSH_HOME`。
+## Install or upgrade
+
+1. Keep the `painting-workbench` directory in a permanent location. When upgrading, preserve your service address and persona settings in `cordis.patch.yml`.
+2. Set `serviceUrl` in `painting-workbench/cordis.patch.yml` to your service address. With SSH forwarding, keep the default `http://127.0.0.1:17860` and leave the following command running in another terminal. Replace `YOUR_SSH_HOST_ALIAS` with your own SSH connection alias.
+3. Stop DSH Web. If the Web profile already links to this directory, replace the plugin files while preserving configuration and restart. For a first installation or a new path, install the bundle from the DSH source root, then restart. Use the same `DSH_HOME` as your normal DSH launch.
 
 ```sh
 ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:17860:127.0.0.1:7860 YOUR_SSH_HOST_ALIAS
@@ -17,21 +19,31 @@ pnpm dsh plugin --profile web add 'link:/absolute/path/to/painting-workbench'
 pnpm dsh web
 ```
 
-## 在聊天中使用
+## Use in chat
 
-- 上传 **1024 × 1024** 图片，发送「帮我去掉这张古画的白点」。整图默认优先 Bicubic 下采样到 256，再由 DiT4SR 恢复到 1024。指定区域、其他尺寸或明确要求 OpenCV 时使用 OpenCV。
-- 发送「先标记左侧脸颊的疑似白点，我看过再修」可以先获取遮罩预览。
-- 发送「去完白点后再放大 4 倍」可以让插件在修复成品上继续超分。
-- 按原图、参考图的顺序上传两张图，发送「第一张是原图，请按第二张的色调做色彩迁移」。
+- Upload a **1024 × 1024** image and ask to remove white spots. Whole-image repair defaults to Bicubic downsampling to 256, followed by DiT4SR restoration to 1024. A specified region, other dimensions, or an explicit OpenCV request uses OpenCV.
+- Ask to preview suspected white spots on the left cheek before repair to inspect a mask first.
+- Ask to remove spots and then upscale four times to continue upscaling the repaired result.
+- Upload the source and reference in that order, then ask to transfer the second image's colors to the first.
 
-成品和下载链接会回到原聊天。要继续修复上一版，请留在同一聊天。若新路由不可用，请让服务维护者检查 `/api/config` 的 `pipeline.routes` 是否包含 `repair_white_spots`。
+Results and download links return to the same chat. Stay in that chat to continue processing a previous result. If a route is unavailable, check that `pipeline.routes` in the service's `/api/config` includes `repair_white_spots`.
 
-## 本机运行
+## Local launch
 
-本机已链接到此插件目录，服务地址和角色配置沿用 cordis.patch.yml。本地启动入口为 workbench/start.sh；SSH转发将远端127.0.0.1:7860接到本地127.0.0.1:17860。
+The local launch entry is `workbench/start.sh`; keep the service and persona settings in `cordis.patch.yml`. SSH forwarding connects remote port 7860 to local port 17860.
 
-整图模型修复会重建整个画面，不保证未遮罩像素逐点不变。需要严格保留未遮罩像素时，请明确要求OpenCV或先预览指定区域。
+Whole-image model repair reconstructs the entire image and does not guarantee identical unmasked pixels. Explicitly request OpenCV or preview a region when strict preservation is required.
 
-## 回归验证
+## Regression verification
 
-在插件目录使用 Node.js 24 运行 node --test tests/*.mjs。white-spots.mjs以本地模拟MCP记录并核对无密钥工作流快照，覆盖自动去白点、显式OpenCV/模型路由、结果尺寸说明，以及同一聊天中沿用修复成品继续超分。测试不执行真实图像推理。
+Run `node --test tests/*.mjs` with Node.js 24 in the plugin directory. The keyless `white-spots.mjs` workflow snapshot uses a mock MCP service and covers automatic white-spot removal, explicit OpenCV/model routes, output dimensions, and continued upscaling of a repaired result in the same chat. These tests do not perform real image inference.
+
+## DanQing atelier
+
+The upper image workspace sits above native DSH chat, model selection, stop controls, and tool execution. Both source and reference slots support upload and drag-and-drop; the reference slot also offers ten preset paintings from the service. Upscaling uses only the source unless the user explicitly requests color transfer.
+
+The right side stacks current and historical results. Switch results, open the full image, download, or reuse a result as source or reference. Older chats recover source images from recorded tasks; historical assets can be used without re-uploading. Workspace selections are isolated per session and saved to `DSH_HOME/storages/painting-workbench/studio.json`; task history remains in `tasks.json`.
+
+Quick actions fill a draft for the user to send through the native composer. Image operations are blocked while an upload is pending to prevent reuse of a stale source. Asset roles and selection enter the assembled model context and normal system/message records; tasks continue through the native conversation workflow.
+
+After editing `studio-client.jsx` or `studio.css`, run `node painting-workbench/build-client.mjs` in the workbench directory and reload. The plugin build uses esbuild from the workbench's existing tsx dependency; it requires no separate application.

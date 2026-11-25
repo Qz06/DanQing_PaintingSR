@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect x="6" y="4" width="52" height="56" rx="2" fill="#994536"/>
+  <rect x="9" y="7" width="46" height="50" rx="1" fill="none" stroke="#f6f3eb" stroke-width=".7"/>
+  <g fill="#f6f3eb" font-family="Songti SC,Noto Serif SC,serif" font-size="25" text-anchor="middle"><text x="32" y="29">丹</text><text x="32" y="52">青</text></g>
+</svg>

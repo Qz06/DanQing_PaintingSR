@@ -225,3 +225,5 @@ The generated [Client inspect catalog](../../packages/extensions/cordis-client-r
 - Keep observable source and snapshot identities stable between changes. Republish through the same source whenever its value changes.
 - Pass JSON-compatible data and callbacks between UI domains. The `hooks` compartment is the sole exception for bare observables; React content travels through slots.
 - Treat `single` and an occupied keyed cell as replacement points. Use fresh list or hoc ids, or an unoccupied key, for additive extensions.
+
+The session-maybe single Slot conversation.workspace is owned by the conversation.content Factory and renders above its scroll body. An occupant receives standard optional Session sources and input actions; it must not submit a separate conversation lifecycle.

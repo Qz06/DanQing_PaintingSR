@@ -1,44 +1,94 @@
-# 丹青 · PaintingSR
+# 丹青 · DanQing
 
-基于DSH聊天工作台的古画图像处理插件，支持DiT4SR四倍超分、去白点、ColorFM参考色彩迁移，以及在同一聊天中沿用上一版结果继续处理。
+让古画修复成为可观看、可比较、可继续创作的过程。丹青基于 DeepSeek Harness（DSH），提供 DiT4SR 四倍超分、白点修复和 ColorFM 参考色彩迁移；图像工作区与原生对话共享同一会话。
 
-## 仓库内容
+## 画台与对话
 
-- workbench/：DSH源码及绘画插件。插件入口为workbench/painting-workbench/。
-- docs/：脱敏后的项目与色彩预设说明。
-- samples/：数据使用说明；样本图片不随代码发布。
+界面采用纸色、墨色与朱砂印章，支持浅色和深色主题。上方画台展示图像，下方保留 DSH 的对话、模型选择和工具执行。
 
-仅发布本地源码和文档，不包含远端服务器文件、模型权重、训练数据、个人会话、附件、API key或课程资料。图像推理由单独部署的paintingSR服务提供。
+| 区域 | 使用方式 |
+| --- | --- |
+| 左侧原作 input | 上传或拖入 LR / source，也可从历史资产选择 |
+| 左侧参考 reference | 上传参考图，或从服务提供的 10 幅预设画作中选择 |
+| 右侧当前作品 | 查看生成结果，以叠栈切换历史作品；选中作品位于最上方 |
+| 作品操作 | 放大查看、下载，或将任一成品重新设为原作或参考 |
+| 下方对话 | 描述目标，查看执行进度，继续处理历史作品 |
+
+**超分只需原作。** 即使同时上传参考图，也只有明确要求色彩迁移或“超分并迁移”时才会使用参考。色彩迁移需要来源与参考，两者均可来自当前上传、预设或历史资产，不要求每次重新上传。
+
+快捷操作会把指令填入对话框，发送后才开始执行。画台的模式和资产选择为对话提供上下文，任务仍通过 DSH 原生工具流程运行。每个会话独立保存原作、参考和当前选定作品。
+
+可以这样开始：
+
+- 上传一张 LR，发送“放大 4 倍，保留原有笔触”。
+- 上传 source 并选择参考预设，发送“参考这幅画的配色做色彩迁移”。
+- 选中历史作品，发送“继续处理当前这版”，也可直接说明要使用的历史资产。
 
 ## 安装与启动
 
-需要Node.js 24（至少24.9）、pnpm 11.28.5及本机编译工具。DSH构建说明见[工作台说明](workbench/README.md)。在workbench目录执行：
+需要 Node.js ≥ 24.9、pnpm 11.28.5，以及本机 C/C++ 编译工具。macOS 使用 Xcode Command Line Tools；其他平台的依赖见 [DSH 开发说明](workbench/docs/development.md)。
 
-    pnpm install --frozen-lockfile
-    pnpm run build:artifacts
-    export DSH_HOME="$PWD/.dsh-painting-workbench"
-    pnpm dsh plugin --profile web add link:./painting-workbench
-    ./start.sh
+在仓库目录执行：
 
-在模型设置中配置自己的聊天模型API key。不要把凭据写入代码或提交到Git。
+```sh
+cd workbench
+pnpm install --frozen-lockfile
+export DSH_CLIENT_TITLE='丹青 · DanQing'
+pnpm run build:artifacts
+export DSH_HOME="$PWD/.dsh-painting-workbench"
+pnpm dsh plugin --profile web add link:./painting-workbench
+./start.sh
+```
+
+启动脚本默认监听 `127.0.0.1:3080`。打开终端输出的完整启动链接，按界面提示配置自己的聊天模型和 API key。插件安装与启动必须使用相同的 `DSH_HOME`；升级已有安装时保留该目录和插件配置即可。`WORKBENCH_NODE` 可指定 Node 可执行文件。
+
+从 Git 克隆时构建会自动读取提交信息；无 Git 元数据的源码归档需要额外设置 `DSH_CLIENT_COMMIT_HASH`，值为来源提交的 7–40 位十六进制哈希。
 
 ## 连接图像服务
 
-插件服务地址配置在workbench/painting-workbench/cordis.patch.yml，默认http://127.0.0.1:17860。直连时改为自己的服务地址；使用SSH转发时，在独立终端执行：
+图像推理由独立部署的 paintingSR 服务提供。本仓库发布本地工作台源码，不包含远端服务源码、训练数据、模型权重或运行结果。请先准备兼容服务，再在 [插件配置](workbench/painting-workbench/cordis.patch.yml) 中设置 `serviceUrl`，默认是 `http://127.0.0.1:17860`。
 
-    ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:17860:127.0.0.1:7860 YOUR_SSH_USER@YOUR_SERVER_HOST
+若服务仅监听远端 `127.0.0.1:7860`，在独立终端保持 SSH 转发：
 
-服务需支持repair_white_spots和repair_downsample_sr路由。默认去白点对1024×1024整图先Bicubic下采样至256，再由模型恢复至1024；其他尺寸、指定区域或明确要求OpenCV时使用OpenCV。模型修复可能重建未遮罩区域的细节。
+```sh
+ssh -N -o ExitOnForwardFailure=yes \
+  -L 127.0.0.1:17860:127.0.0.1:7860 YOUR_SSH_USER@YOUR_SERVER_HOST
+```
 
-完整用法见[绘画插件说明](workbench/painting-workbench/README.md)。
+兼容服务应提供 `/api/config`、图片上传、参考预设、任务查询和成品文件接口。默认 MCP 流程还使用 `/mcp` 中的图像处理、迁移和任务操作。白点修复需要 `repair_white_spots` / `repair_downsample_sr` 路由；完整配置与修复方式见 [插件说明](workbench/painting-workbench/README.md)。
 
-## 验证
+服务不可达时，画台会显示连接状态。检查 SSH 转发和服务地址；聊天模型配置与图像服务连接分别管理。
 
-插件回归测试不需要真实推理服务或API key：
+## 开发与验证
 
-    cd workbench
-    node --test painting-workbench/tests/*.mjs
+画台源文件位于 `workbench/painting-workbench/`。编辑 `studio-client.jsx` 或 `studio.css` 后重新生成插件客户端，刷新工作台：
 
-## 许可证与上游
+```sh
+cd workbench
+node painting-workbench/build-client.mjs
+node --test painting-workbench/tests/*.mjs
+```
 
-内含DSH及其依赖的上游源码，保留原MIT许可证和第三方声明。参阅[LICENSE](LICENSE)及[第三方声明](workbench/THIRD_PARTY_NOTICES.md)。模型及外部服务遵循各自的许可证。
+修改 DSH 框架部分后，按顺序执行：
+
+```sh
+DSH_CLIENT_TITLE='丹青 · DanQing' pnpm run build:artifacts
+pnpm run build:check
+```
+
+本轮验证：9 项插件测试通过，构建 8 项检查与后续类型检查 2 项通过；实际页面检查了双图上传、10 个参考预设、历史叠栈、旧对话原图恢复、主题切换与 430px 窄屏交互。本轮 UI 验收未发起新的 GPU 推理，回归测试使用模拟服务。
+
+## 目录与本地数据
+
+| 路径 | 内容 |
+| --- | --- |
+| `workbench/painting-workbench/` | 丹青插件、画台客户端、样式与回归测试 |
+| `workbench/packages/client/ui-conversation/` | 原生会话界面及画台扩展槽位 |
+| `docs/` | 项目说明与参考色彩预设说明 |
+| `workbench/start.sh` | 本地 Web 启动入口 |
+
+聊天记录、附件和模型凭据保存在本地 `DSH_HOME`；画台资产索引位于 `storages/painting-workbench/studio.json`，任务记录位于同目录的 `tasks.json`。该状态目录、缓存、日志、个人配置和密钥均不随源码发布。图像文件与推理任务由连接的图像服务管理。
+
+## 许可证
+
+DSH 上游源码及其 MIT 许可证、版权和第三方声明均予以保留，参阅 [LICENSE](LICENSE) 与 [THIRD_PARTY_NOTICES](workbench/THIRD_PARTY_NOTICES.md)。模型和外部图像服务遵循各自的许可证。

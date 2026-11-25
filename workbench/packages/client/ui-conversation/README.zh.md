@@ -233,3 +233,5 @@ selector 必须是 owner currency 的纯函数。非 null 返回值作为 `match
 无。
 
 </details>
+
+可选的session-maybe单项插槽conversation.workspace在常驻滚动区上方放置插件拥有的图像或文档工作区。无注册项时会话保持原样；工作区不替换输入框或其会话绑定。

@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write painting-workbench/README.md
+/dsh-painting-plugin:
+  en: fc944164786a3a35
+  zh: 7377254d3a560bb4
+/dsh-painting-plugin/install-or-upgrade:
+  en: fc9571639d6c0981
+  zh: cb6fd8a72cfbbbf0
+/dsh-painting-plugin/use-in-chat:
+  en: 823fb54ab3b48260
+  zh: 3c0c3fa6f4a7b68b
+/dsh-painting-plugin/local-launch:
+  en: 3ab107097152824c
+  zh: ecfde121fc2be2ec
+/dsh-painting-plugin/regression-verification:
+  en: 1a1438be5c56b30a
+  zh: 270af7686f63527e
+/dsh-painting-plugin/danqing-atelier:
+  en: a40712cd75757e26
+  zh: caf34c5c91927a49

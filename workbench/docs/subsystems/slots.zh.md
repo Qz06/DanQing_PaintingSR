@@ -229,3 +229,5 @@ Factory: conversation.chat.reasoning.content [ReasoningContent / MarkdownText]
 - 可观测 source 及其 snapshot identity 在值变化前保持稳定；值变化时通过同一个 source 发布。
 - UI domain 之间只传 JSON 兼容数据和 callback。`hooks` compartment 是裸 observable 的唯一例外；React 内容通过 slot 传递。
 - 将 `single` 和已有 occupant 的 keyed cell 视为替换点。增量扩展使用新的 list 或 hoc id，或尚未占用的 key。
+
+conversation.content工厂拥有session-maybe单项插槽conversation.workspace，在滚动区上方渲染。注册项接收标准的可选会话数据和输入动作，不得另行创建会话提交流程。

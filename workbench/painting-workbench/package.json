@@ -8,7 +8,7 @@
     ".": "./index.js",
     "./client": "./client.js",
     "./locale/*.json": "./locale/*.json",
-    "./icon": "./whale-girl-painter.png"
+    "./icon": "./danqing.svg"
   },
   "files": [
     "index.js",
@@ -17,8 +17,14 @@
     "locale",
     "icon.svg",
     "README.md",
+    "README.zh.md",
     "persona.js",
-    "whale-girl-painter.png"
+    "whale-girl-painter.png",
+    "studio.js",
+    "studio.css",
+    "studio-client.jsx",
+    "build-client.mjs",
+    "danqing.svg"
   ],
   "dsh": {
     "bundle": {
@@ -31,5 +37,9 @@
         "@deepseek-ai/dsh-client-ui-conversation"
       ]
     }
+  },
+  "scripts": {
+    "build": "node build-client.mjs",
+    "test": "node --test tests/*.mjs"
   }
 }
