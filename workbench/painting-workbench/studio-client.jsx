@@ -12,10 +12,11 @@ const zh = {
   current:'当前作品', currentTag:'CURRENT', emptyTitle:'静候一笔新意', emptyHint:'在下方说说你的想法，成品会在这里铺开',
   history:'作品叠栈', historyEmpty:'每次生成，都会留下一页', selected:'已选', edition:'作品', inputUse:'设为原作', referenceUse:'设为参考', download:'下载作品', zoom:'查看大图',
   assets:'历史原作', assetHint:'重新使用本对话中上传过的图片', uploading:'正在上传…', busy:'正在保存…', pending:'正在创作', failed:'未能完成', session:'先在下方选择或新建对话，即可放入画作',
-  quality:'提升清晰度', spots:'去除白点', colors:'参考配色', quickHint:'选择一个起点，或自由描述你的想法',
+  quality:'提升清晰度', spots:'去除白点', colors:'参考配色', enhance:'色彩增强', enhancing:'正在准备参考…', enhanceHint:'使用真实照片的丰富色彩，温和提高鲜艳度与对比度', quickHint:'选择一个起点，或自由描述你的想法',
   qualityPrompt:'请把工作区原作做4倍超分，保留构图、墨线和原有色彩；不使用参考图。',
   spotsPrompt:'请去除当前选定作品中的白点；没有成品时处理工作区原作，保留画作原有风貌。',
   colorsPrompt:'请以工作区原作为来源，按参考图的色调做色彩迁移，保留原作构图。',
+  enhancePrompt:'请对当前选定作品做色彩增强；没有成品时处理工作区原作。使用工作区中“色彩增强 · 真实果蔬照片”作为颜色参考，通过ColorFM色彩迁移温和提高鲜艳度与对比度，strength=0.35。保留古画的构图、墨线、纸张质感和明暗层次，不添加参考照片中的物体，不额外超分。',
   uploadError:'上传失败，请检查图片后重试', loadError:'暂时无法读取图像工作区', sizeError:'请选择25 MB以内的图片', typeError:'请选择图片文件',
   missing:'请先放入原作和参考图，或在对话中指定历史资产', previous:'上一幅', next:'下一幅', collapse:'收起画台', expand:'展开画台',
 }
@@ -28,10 +29,11 @@ const en = {
   current:'Current artwork', currentTag:'CURRENT', emptyTitle:'Room for a new impression', emptyHint:'Describe your idea below. Your results will unfold here.',
   history:'Artwork stack', historyEmpty:'Every creation leaves another page', selected:'Selected', edition:'Artwork', inputUse:'Use as original', referenceUse:'Use as reference', download:'Download', zoom:'View full image',
   assets:'Past originals', assetHint:'Reuse an image uploaded in this conversation', uploading:'Uploading…', busy:'Saving…', pending:'Creating', failed:'Not completed', session:'Choose or create a conversation below to add artwork',
-  quality:'Restore detail', spots:'Remove white spots', colors:'Match reference colors', quickHint:'Choose a starting point, or describe an idea below',
+  quality:'Restore detail', spots:'Remove white spots', colors:'Match reference colors', enhance:'Enhance colors', enhancing:'Preparing reference…', enhanceHint:'Gently improve vibrancy and contrast with a colorful real photograph', quickHint:'Choose a starting point, or describe an idea below',
   qualityPrompt:'Upscale the workspace input 4x, retaining composition, ink lines and colors. Do not use the reference.',
   spotsPrompt:'Remove white spots from the selected result, or the workspace input if no result exists. Preserve the painting’s character.',
   colorsPrompt:'Transfer the workspace reference colors to the workspace input while retaining its composition.',
+  enhancePrompt:'Enhance the selected result, or the workspace input if no result exists. Use the workspace reference marked color-enhancement, a real fruit-and-vegetable photograph, with ColorFM color transfer at strength=0.35 to gently improve vibrancy and contrast. Retain composition, ink lines, paper texture and tonal detail. Do not add objects from the reference or upscale the image.',
   uploadError:'Upload failed. Check the image and try again.', loadError:'The image workspace is unavailable.', sizeError:'Choose an image smaller than 25 MB.', typeError:'Choose an image file.',
   missing:'Add an original and reference, or name historical assets in chat.', previous:'Previous', next:'Next', collapse:'Collapse atelier', expand:'Expand atelier',
 }
@@ -104,11 +106,11 @@ function Studio(props) {
 
   async function mutate(patch) {
     const target = sessionId; if (!target || busy) return
-    const version = ++mutation.current; setBusy('save'); setError('')
+    const version = ++mutation.current; setBusy(patch.action==='enhance'?'enhance':'save'); setError('')
     try {
       await read(endpoint, { method:'PATCH', headers:{'content-type':'application/json'}, body:JSON.stringify(patch) })
       const data = await read(endpoint)
-      if (alive(target) && mutation.current === version) setBoard(data)
+      if (alive(target) && mutation.current === version) { setBoard(data); return data }
     } catch(e) { if(alive(target))setError(e.message) }
     finally { if(alive(target) && mutation.current === version)setBusy('') }
   }
@@ -136,6 +138,15 @@ function Studio(props) {
     if (!inputActions) return
     if (key==='colorsPrompt' && (!currentBoard?.input || !currentBoard?.reference)) { setError(t('missing')); return }
     inputActions.insertText(t(key), inputActions.captureInsertion())
+  }
+  const enhance = async () => {
+    if (!inputActions || !sessionId || busy) return
+    const target = sessionId, insertion = inputActions.captureInsertion()
+    const data = await mutate({action:'enhance'})
+    if (data && alive(target)) {
+      if (data.reference?.purpose!=='color-enhancement') { setError(t('loadError')); return }
+      inputActions.insertText(t('enhancePrompt'), insertion)
+    }
   }
   const backdrop = setter => e => { if(e.target===e.currentTarget)setter(false) }
   const mode = currentBoard?.mode || 'sr'
@@ -174,7 +185,7 @@ function Studio(props) {
           <div className="dq-history" aria-label={t('history')}>{ordered.map((item,i)=><button key={item.id} className={selected?.id===item.id?'is-selected':''} aria-pressed={selected?.id===item.id} aria-label={t('edition')+' '+(results.length-results.findIndex(x=>x.id===item.id))} onClick={()=>mutate({selected:item.id})} disabled={!!busy}><img src={imageUrl(item)} alt=""/><span>{i===0?t('selected'):String(results.length-results.findIndex(x=>x.id===item.id)).padStart(2,'0')}</span></button>)}{!results.length&&<p>{t('historyEmpty')}</p>}</div>
         </div>
       </div>
-      <footer className="dq-bottom"><div className="dq-quick"><span>{t('quickHint')}</span><button disabled={!inputActions} onClick={()=>prompt('qualityPrompt')}>{t('quality')} ↗</button><button disabled={!inputActions} onClick={()=>prompt('spotsPrompt')}>{t('spots')} ↗</button><button disabled={!inputActions} onClick={()=>prompt('colorsPrompt')}>{t('colors')} ↗</button></div><span className="dq-folio">DANQING / 01</span></footer>
+      <footer className="dq-bottom"><div className="dq-quick"><span>{t('quickHint')}</span><button disabled={!inputActions} onClick={()=>prompt('qualityPrompt')}>{t('quality')} ↗</button><button disabled={!inputActions} onClick={()=>prompt('spotsPrompt')}>{t('spots')} ↗</button><button disabled={!inputActions} onClick={()=>prompt('colorsPrompt')}>{t('colors')} ↗</button><button disabled={!inputActions||!sessionId||!!busy} aria-busy={busy==='enhance'} title={t('enhanceHint')} onClick={enhance}>{busy==='enhance'?t('enhancing'):t('enhance')} ↗</button></div><span className="dq-folio">DANQING / 01</span></footer>
       {currentBoard?.pending?.map(job=><p key={job.id} className="dq-job" role="status">{job.status==='error'?t('failed'):t('pending')}{typeof job.message==='string'?' · '+job.message:''}</p>)}
     </>}
     {error&&<p className="dq-error" role="alert">{error}</p>}

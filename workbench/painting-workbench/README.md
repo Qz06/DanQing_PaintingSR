@@ -46,4 +46,6 @@ The right side stacks current and historical results. Switch results, open the f
 
 Quick actions fill a draft for the user to send through the native composer. Image operations are blocked while an upload is pending to prevent reuse of a stale source. Asset roles and selection enter the assembled model context and normal system/message records; tasks continue through the native conversation workflow.
 
+“Enhance colors” uploads a bundled real fruit-and-vegetable photograph to the image service and selects it as the reference. The draft requests ColorFM at `strength=0.35` to gently improve vibrancy and contrast, using the selected result or the original if no result exists. Inference starts only after sending the draft. A preparation failure preserves the existing reference and draft; retry the action. Photo source and CC0 license are recorded in the [asset metadata](assets/color-enhancement.json).
+
 After editing `studio-client.jsx` or `studio.css`, run `node painting-workbench/build-client.mjs` in the workbench directory and reload. The plugin build uses esbuild from the workbench's existing tsx dependency; it requires no separate application.

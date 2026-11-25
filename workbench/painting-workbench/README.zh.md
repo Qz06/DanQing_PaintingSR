@@ -46,4 +46,6 @@ pnpm dsh web
 
 快捷操作只填写指令，由用户通过原生输入框发送。上传过程中阻止图像任务使用之前的旧输入。当前资产角色和选择在请求组装时进入模型上下文，随原生system/message记录，不通过修改DOM或绕过对话执行任务。
 
+“色彩增强”会将内置真实果蔬照片上传至图像服务并设为参考，默认通过ColorFM以`strength=0.35`温和提高鲜艳度与对比度。优先处理当前选定成品，没有成品时处理原作；仍需发送填入的指令才会开始推理。准备失败时保留原有参考与对话草稿，重试即可。照片来源及CC0许可见[素材记录](assets/color-enhancement.json)。
+
 编辑`studio-client.jsx`或`studio.css`后，在workbench目录运行 `node painting-workbench/build-client.mjs`。插件构建复用工作台现有tsx依赖中的esbuild，无需单独安装或启动第二个应用。重载工作台后生效。

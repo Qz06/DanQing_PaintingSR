@@ -24,7 +24,8 @@
     "studio.css",
     "studio-client.jsx",
     "build-client.mjs",
-    "danqing.svg"
+    "danqing.svg",
+    "assets"
   ],
   "dsh": {
     "bundle": {

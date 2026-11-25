@@ -94,6 +94,26 @@ export async function createStudio({ root, request, getTasks, refreshJob }) {
     }
     if (req.method !== 'PATCH') return { status: 405, body: { error: 'Unsupported method' } }
     const patch = JSON.parse((await body(req)).toString())
+    if (patch.action === 'enhance') {
+      if (uploads.get(session)) fail('图片仍在上传，请等待完成后再处理')
+      uploads.set(session, 1)
+      try {
+        const bytes = await readFile(new URL('./assets/color-enhancement.jpg', import.meta.url))
+        const form = new FormData()
+        form.append('image', new Blob([bytes], { type: 'image/jpeg' }), 'color-enhancement.jpg')
+        const response = await request('/api/upload', { method: 'POST', body: form })
+        if (response.status >= 400) throw new Error('暂时无法准备色彩增强参考，请检查图像服务后重试')
+        const data = JSON.parse(response.bytes.toString())
+        if (!idPattern.test(data.image_id)) throw new Error('图像服务未返回有效图片')
+        const asset = { image_id: data.image_id, name: '色彩增强 · 真实果蔬照片', purpose: 'color-enhancement', strength: 0.35,
+          url: '/files/' + data.image_id + '.png', width: data.width, height: data.height }
+        const state = stateFor(session)
+        sessions[session] = { ...state, mode: 'transfer', reference: asset,
+          assets: [...state.assets.filter(item => item.image_id !== asset.image_id), asset].slice(-100) }
+        await persist()
+        return { status: 200, body: { ok: true } }
+      } finally { uploads.set(session, uploads.get(session) - 1) }
+    }
     const state = { ...stateFor(session) }
     if (patch.mode !== undefined) {
       if (!['sr','transfer'].includes(patch.mode)) fail('未知处理方式')
