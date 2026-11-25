@@ -63,7 +63,7 @@ function boundCamera(camera) {
 
 // painting-workbench/comparison.jsx
 function Comparison({ original, result, mode, t, imageUrl: imageUrl2, originalOnly, onOpen }) {
-  const host = (0, import_react.useRef)(null), drag = (0, import_react.useRef)(null), cameraRef = (0, import_react.useRef)({ scale: 1, x: 0, y: 0 });
+  const host = (0, import_react.useRef)(null), drag = (0, import_react.useRef)(null), wipeDrag = (0, import_react.useRef)(null), cameraRef = (0, import_react.useRef)({ scale: 1, x: 0, y: 0 });
   const [camera, setCamera] = (0, import_react.useState)(cameraRef.current), [split, setSplit] = (0, import_react.useState)(50);
   const [size, setSize] = (0, import_react.useState)({ width: 1, height: 1 }), [natural, setNatural] = (0, import_react.useState)({});
   const update = (next) => {
@@ -131,14 +131,26 @@ function Comparison({ original, result, mode, t, imageUrl: imageUrl2, originalOn
       "aria-valuenow": Math.round(split),
       style: { left: `calc(${split}% - 16px)` },
       onPointerDown: (e) => {
+        if (e.button !== 0) return;
         e.stopPropagation();
+        e.preventDefault();
+        wipeDrag.current = e.pointerId;
         e.currentTarget.setPointerCapture(e.pointerId);
       },
       onPointerMove: (e) => {
-        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        if (wipeDrag.current === e.pointerId) {
           const rect = e.currentTarget.parentElement.getBoundingClientRect();
           setSplit(clamp((e.clientX - rect.left) / rect.width * 100, 0, 100));
         }
+      },
+      onPointerUp: () => {
+        wipeDrag.current = null;
+      },
+      onPointerCancel: () => {
+        wipeDrag.current = null;
+      },
+      onLostPointerCapture: () => {
+        wipeDrag.current = null;
       },
       onKeyDown: (e) => {
         if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) {

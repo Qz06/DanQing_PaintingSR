@@ -7,7 +7,7 @@ import {MessageResultCards,ResultCard,resultId} from '../result-card.jsx'
 afterEach(()=>{cleanup();vi.unstubAllGlobals();vi.restoreAllMocks()})
 beforeEach(()=>{
   vi.stubGlobal('ResizeObserver',class{constructor(callback){this.callback=callback}observe(){this.callback([{contentRect:{width:900,height:700}}])}disconnect(){}})
-  vi.stubGlobal('PointerEvent',MouseEvent)
+  vi.stubGlobal('PointerEvent',class extends MouseEvent{constructor(type,options={}){super(type,options);this.pointerId=options.pointerId??1}})
 })
 const props={original:{url:'/original',width:256,height:256},result:{url:'/result',width:1024,height:1024},mode:'side',t:key=>key,imageUrl:asset=>asset.url,onOpen:vi.fn()}
 it('wheel and pointer gestures move both panes together, and fitting resets the common camera',()=>{
@@ -28,12 +28,26 @@ it('wheel and pointer gestures move both panes together, and fitting resets the 
 })
 it('wipe gestures and keyboard reveal original pixels without moving the camera',()=>{
   const view=render(<Comparison {...props} mode="wipe"/>),slider=screen.getByRole('slider')
-  slider.setPointerCapture=()=>{};slider.hasPointerCapture=()=>true
+  slider.setPointerCapture=vi.fn();slider.hasPointerCapture=()=>false
   slider.parentElement.getBoundingClientRect=()=>({left:0,width:900})
+  fireEvent.pointerMove(slider,{clientX:225})
+  expect(slider.getAttribute('aria-valuenow')).toBe('50')
   fireEvent.pointerDown(slider,{button:0,clientX:450})
+  expect(slider.setPointerCapture).toHaveBeenCalledWith(1)
+  fireEvent.pointerMove(slider,{pointerId:2,clientX:675})
+  expect(slider.getAttribute('aria-valuenow')).toBe('50')
   fireEvent.pointerMove(slider,{clientX:225})
   expect(slider.getAttribute('aria-valuenow')).toBe('25')
   expect(view.container.querySelector('.dq-wipe-original').style.clipPath).toBe('inset(0 75% 0 0)')
+  fireEvent.pointerUp(slider)
+  fireEvent.pointerMove(slider,{clientX:675})
+  expect(slider.getAttribute('aria-valuenow')).toBe('25')
+  for(const stop of [fireEvent.pointerCancel,fireEvent.lostPointerCapture]){
+    fireEvent.pointerDown(slider,{button:0,clientX:225})
+    stop(slider)
+    fireEvent.pointerMove(slider,{clientX:675})
+    expect(slider.getAttribute('aria-valuenow')).toBe('25')
+  }
   fireEvent.keyDown(slider,{key:'End'});expect(slider.getAttribute('aria-valuenow')).toBe('100')
   fireEvent.keyDown(slider,{key:'Home'});expect(slider.getAttribute('aria-valuenow')).toBe('0')
   view.rerender(<Comparison {...props} mode="single"/>);expect(screen.queryByRole('slider')).toBeNull()

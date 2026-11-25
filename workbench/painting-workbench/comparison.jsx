@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { boundCamera, clamp, fitImage, zoomCamera } from './compare-math.js'
 
 export function Comparison({ original, result, mode, t, imageUrl, originalOnly, onOpen }) {
-  const host = useRef(null), drag = useRef(null), cameraRef = useRef({scale:1,x:0,y:0})
+  const host = useRef(null), drag = useRef(null), wipeDrag = useRef(null), cameraRef = useRef({scale:1,x:0,y:0})
   const [camera,setCamera] = useState(cameraRef.current), [split,setSplit] = useState(50)
   const [size,setSize] = useState({width:1,height:1}), [natural,setNatural] = useState({})
   const update = next => { cameraRef.current=boundCamera(next);setCamera(cameraRef.current) }
@@ -52,8 +52,9 @@ export function Comparison({ original, result, mode, t, imageUrl, originalOnly, 
           <span className="dq-canvas-label">{t('input')}</span><span className="dq-canvas-label dq-label-right">{t('current')}</span>
           <div className="dq-wipe-line" style={{left:split+'%'}}><span aria-hidden="true">‹ ›</span></div>
           <div className="dq-wipe-control" role="slider" tabIndex={0} aria-label={t('wipePosition')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(split)} style={{left:`calc(${split}% - 16px)`}}
-            onPointerDown={e=>{e.stopPropagation();e.currentTarget.setPointerCapture(e.pointerId)}}
-            onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId)){const rect=e.currentTarget.parentElement.getBoundingClientRect();setSplit(clamp((e.clientX-rect.left)/rect.width*100,0,100))}}}
+            onPointerDown={e=>{if(e.button!==0)return;e.stopPropagation();e.preventDefault();wipeDrag.current=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId)}}
+            onPointerMove={e=>{if(wipeDrag.current===e.pointerId){const rect=e.currentTarget.parentElement.getBoundingClientRect();setSplit(clamp((e.clientX-rect.left)/rect.width*100,0,100))}}}
+            onPointerUp={()=>{wipeDrag.current=null}} onPointerCancel={()=>{wipeDrag.current=null}} onLostPointerCapture={()=>{wipeDrag.current=null}}
             onKeyDown={e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();setSplit(value=>e.key==='Home'?0:e.key==='End'?100:clamp(value+(e.key==='ArrowLeft'?-2:2),0,100))}}}/>
         </>:<>{image(shown,originalOnly||!result?t('input'):t('current'))}{shown&&<span className="dq-canvas-label">{originalOnly||!result?t('input'):t('current')}</span>}</>}
       </div>}
