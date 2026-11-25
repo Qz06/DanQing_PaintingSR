@@ -1,0 +1,13 @@
+- insert:
+    - id: painting-workbench
+      name: '@local/dsh-painting-workbench'
+      config:
+        serviceUrl: http://127.0.0.1:17860
+        usePaintingMcp: true
+        requestTimeoutMs: 30000
+        waitTimeoutMs: 25000
+        pollIntervalMs: 2000
+        persona:
+          enabled: true
+          scope: image-workflow
+          intensity: 6

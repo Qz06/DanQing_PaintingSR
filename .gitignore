@@ -1,0 +1,25 @@
+# Local state and secrets
+.env
+.env.*
+!.env.example
+.DS_Store
+node_modules/
+.pnpm-store/
+.workbench-cache/
+.dsh-painting-workbench/
+logs/
+*.log
+*.pid
+__pycache__/
+.pytest_cache/
+maintenance/
+/samples/*
+!/samples/README.md
+/docs/course_assignment.pdf
+/docs/art_project.md
+/pretrained/
+/data/
+/outputs/
+*.tsbuildinfo
+*.node
+.dsh-build/

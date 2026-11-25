@@ -1,0 +1,35 @@
+{
+  "name": "@local/dsh-painting-workbench",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Restore paintings with DiT4SR and transfer reference colors with ColorFM.",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./whale-girl-painter.png"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale",
+    "icon.svg",
+    "README.md",
+    "persona.js",
+    "whale-girl-painter.png"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    }
+  }
+}

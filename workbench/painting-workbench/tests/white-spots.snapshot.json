@@ -1,0 +1,191 @@
+{
+  "toolDescription": "Restore or upscale user images x4 with DiT4SR, and match reference colors with ColorFM, directly in this conversation. Import attached chat images, perform the requested operation, wait for the task, then show the returned image and download link in chat. When the user asks to continue restoring the last generated image, use the pipeline with source_result_id from a completed result in this chat for repair or upscaling. Check history or job if necessary. If multiple results could match, ask which one. Do not re-import the original user image for that request. Use pipeline for new upscaling requests so large images are tiled at native resolution, and for OpenCV spot removal. Use legacy restore only if explicitly requested. Read config for output caps. For white-spot removal, default to repair_white_spots, even when the user does not name a method. It selects whole-image model repair for 1024 x 1024 inputs and OpenCV for other sizes or a specified region. When the user explicitly requests OpenCV or preserving all unmasked pixels, select repair_spots. Use repair_downsample_sr for an explicit request to require that method on a 1024 x 1024 whole image. For a request to remove spots and then upscale, complete the same white-spot step first, then call sr with its completed source_result_id. Use repair_then_sr only when OpenCV followed by 4x is explicitly requested. Use sr_repair_sr only when the user asks for two 4x passes with OpenCV repair between them. Use preview_spots when the user wants to inspect the mask or the region is uncertain. Continue a pipeline from this chat with source_result_id. The optional gallery is for presentation only; never require the user to open it. Preserve original images. After an uncertain submission, check its task before retrying. Color transfer changes overall colors, not contrast alone.",
+  "routes": [
+    "preview_spots",
+    "repair_spots",
+    "sr",
+    "repair_then_sr",
+    "sr_repair_sr",
+    "repair_downsample_sr",
+    "repair_white_spots"
+  ],
+  "transcript": [
+    {
+      "request": {
+        "action": "pipeline",
+        "payload": {
+          "route": "repair_white_spots",
+          "image_id": "cccccccccccccccccccccccccccccccc",
+          "repair_strength": "gentle"
+        }
+      },
+      "response": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "status": "queued"
+      }
+    },
+    {
+      "request": {
+        "action": "wait",
+        "payload": {
+          "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "response": {
+        "status": "done",
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "kind": "pipeline",
+        "downloadUrl": "http://127.0.0.1/api/painting-workbench/files/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+        "previewAttachment": {
+          "attachmentId": "preview",
+          "mediaType": "image/png"
+        },
+        "route": "repair_downsample_sr",
+        "scale": 1,
+        "originalSize": [
+          1024,
+          1024
+        ],
+        "processedSize": [
+          256,
+          256
+        ],
+        "outputSize": [
+          1024,
+          1024
+        ],
+        "reducedInput": false,
+        "replyHint": "Deliver the returned image and download link first, then a short acknowledgement in the current conversation tone. Do not add quality judgments or follow-up offers unless requested. State that the final image retains the input dimensions. The model processed a 256 x 256 bicubic copy and reconstructed 1024 x 1024."
+      }
+    },
+    {
+      "request": {
+        "action": "pipeline",
+        "payload": {
+          "route": "sr",
+          "source_result_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "response": {
+        "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "status": "queued"
+      }
+    },
+    {
+      "request": {
+        "action": "job",
+        "payload": {
+          "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        }
+      },
+      "response": {
+        "status": "done",
+        "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "kind": "pipeline",
+        "downloadUrl": "http://127.0.0.1/api/painting-workbench/files/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.png",
+        "previewAttachment": {
+          "attachmentId": "preview",
+          "mediaType": "image/png"
+        },
+        "sourceResultId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "route": "sr",
+        "scale": 4,
+        "originalSize": [
+          1024,
+          1024
+        ],
+        "processedSize": [
+          1024,
+          1024
+        ],
+        "outputSize": [
+          4096,
+          4096
+        ],
+        "reducedInput": false,
+        "replyHint": "Deliver the returned image and download link first, then a short acknowledgement in the current conversation tone. Do not add quality judgments or follow-up offers unless requested."
+      }
+    },
+    {
+      "request": {
+        "action": "pipeline",
+        "payload": {
+          "route": "repair_spots",
+          "image_id": "cccccccccccccccccccccccccccccccc",
+          "region": [
+            0,
+            0,
+            0.5,
+            0.5
+          ]
+        }
+      },
+      "response": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "status": "queued"
+      }
+    },
+    {
+      "request": {
+        "action": "pipeline",
+        "payload": {
+          "route": "repair_downsample_sr",
+          "image_id": "cccccccccccccccccccccccccccccccc"
+        }
+      },
+      "response": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "status": "queued"
+      }
+    }
+  ],
+  "mcpCalls": [
+    {
+      "name": "painting_process",
+      "arguments": {
+        "route": "repair_white_spots",
+        "image_id": "cccccccccccccccccccccccccccccccc",
+        "strength": "gentle"
+      }
+    },
+    {
+      "name": "painting_job",
+      "arguments": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "name": "painting_process",
+      "arguments": {
+        "route": "sr",
+        "result_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "name": "painting_job",
+      "arguments": {
+        "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      }
+    },
+    {
+      "name": "painting_process",
+      "arguments": {
+        "route": "repair_spots",
+        "image_id": "cccccccccccccccccccccccccccccccc",
+        "region": [
+          0,
+          0,
+          0.5,
+          0.5
+        ]
+      }
+    },
+    {
+      "name": "painting_process",
+      "arguments": {
+        "route": "repair_downsample_sr",
+        "image_id": "cccccccccccccccccccccccccccccccc"
+      }
+    }
+  ]
+}
