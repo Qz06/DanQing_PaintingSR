@@ -1,6 +1,15 @@
 # 丹青 · DanQing
 
-让古画修复成为可观看、可比较、可继续创作的过程。丹青基于 DeepSeek Harness（DSH），提供 DiT4SR 四倍超分、白点修复和 ColorFM 参考色彩迁移；图像工作区与原生对话共享同一会话。
+丹青是基于 DeepSeek Harness（DSH）的中国古画图像工作台。用户可在同一会话里发起四倍超分、局部白点修复和参考配色，并在画布上对照原图与各版结果。
+
+## 模型与数据
+
+| 下载资源 | 内容与使用要求 |
+| --- | --- |
+| [DiT4SR-R1 18K 微调权重](https://huggingface.co/BofanH415/DanQing_paintingSR_DiT4SR_R1_FT18k) | `dit4sr-r1-ft18k-control.safetensors` 保存 18,000 优化步的低分辨率控制分支。先加载原始 DiT4SR-R1 Transformer，再按张量名覆盖控制分支。推理同时需要 Stable Diffusion 3.5 Medium 的相关组件。基座与权重的校验值见模型仓库内的 `weights.json`。 |
+| [丹青中国古画数据集](https://huggingface.co/datasets/BofanH415/DanQing_paintingSR_ChineseAncientPaintings_dataset) | 数据集收录 24,000 张原始图片，按 `raw/part-001/` 至 `raw/part-006/` 组织。文件名和图像内容保留原样。当前可下载的文件以仓库的文件列表为准。 |
+
+GitHub 提供工作台和绘画插件源码。实际执行超分、修复和配色时，工作台通过 HTTP 和 MCP 调用独立部署的图像服务。部署时请按下文的接口要求配置服务连接。
 
 ## 画台与对话
 
@@ -50,7 +59,7 @@ pnpm dsh plugin --profile web add link:./painting-workbench
 
 ## 连接图像服务
 
-图像推理由独立部署的 paintingSR 服务提供。本仓库发布本地工作台源码，不包含远端服务源码、训练数据、模型权重或运行结果。请先准备兼容服务，再在 [插件配置](workbench/painting-workbench/cordis.patch.yml) 中设置 `serviceUrl`，默认是 `http://127.0.0.1:17860`。
+图像推理由独立部署的 paintingSR 服务提供。部署兼容的图像服务后，在 [插件配置](workbench/painting-workbench/cordis.patch.yml) 中设置 `serviceUrl`，默认是 `http://127.0.0.1:17860`。
 
 若服务仅监听远端 `127.0.0.1:7860`，在独立终端保持 SSH 转发：
 
@@ -96,4 +105,4 @@ pnpm run build:check
 
 ## 许可证
 
-DSH 上游源码及其 MIT 许可证、版权和第三方声明均予以保留，参阅 [LICENSE](LICENSE) 与 [THIRD_PARTY_NOTICES](workbench/THIRD_PARTY_NOTICES.md)。模型和外部图像服务遵循各自的许可证。
+DSH 上游源码及其 MIT 许可证、版权和第三方声明均予以保留，参阅 [LICENSE](LICENSE) 与 [THIRD_PARTY_NOTICES](workbench/THIRD_PARTY_NOTICES.md)。模型、外部图像服务和数据分别遵循各自的上游条款。古画图像的来源、署名与使用条件以对应来源记录为准。
